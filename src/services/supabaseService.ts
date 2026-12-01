@@ -7,49 +7,76 @@ const STORE_SETTINGS_ROW_ID = '__store_settings__';
 // MAPPERS: TypeScript CamelCase <-> SQL SnakeCase
 // ==========================================
 
-export const mapProductFromDb = (row: any): Product => ({
-  id: row.id,
-  code: row.code,
-  name: row.name,
-  category: row.category,
-  brand: row.brand,
-  model: row.model,
-  color: row.color,
-  shape: row.shape,
-  material: row.material,
-  gender: row.gender,
-  costPrice: Number(row.cost_price) || 0,
-  salePrice: Number(row.sale_price) || 0,
-  minStock: Number(row.min_stock) || 3,
-  stockByBranch: row.stock_by_branch || {},
-  measurements: row.measurements,
-  description: row.description || '',
-  image: row.image || '',
-  featured: Boolean(row.featured),
-  isActiveWeb: row.is_active_web !== false,
-});
+export const mapProductFromDb = (row: any): Product => {
+  const rawM = row.measurements || null;
+  const hasFrameDims = rawM && typeof rawM.caliber === 'number';
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    category: row.category,
+    brand: row.brand,
+    model: row.model,
+    color: row.color,
+    shape: row.shape,
+    material: row.material,
+    gender: row.gender,
+    costPrice: Number(row.cost_price) || 0,
+    salePrice: Number(row.sale_price) || 0,
+    minStock: Number(row.min_stock) || 3,
+    stockByBranch: row.stock_by_branch || {},
+    measurements: hasFrameDims
+      ? {
+          caliber: rawM.caliber,
+          bridge: rawM.bridge,
+          temple: rawM.temple,
+          diagonal: rawM.diagonal,
+          verticalB: rawM.verticalB,
+        }
+      : undefined,
+    contactLensSpecs: rawM?._contactLensSpecs,
+    crystalSpecs: rawM?._crystalSpecs,
+    accessorySpecs: rawM?._accessorySpecs,
+    description: row.description || '',
+    image: row.image || '',
+    featured: Boolean(row.featured),
+    isActiveWeb: row.is_active_web !== false,
+  };
+};
 
-export const mapProductToDb = (p: Product) => ({
-  id: p.id,
-  code: p.code,
-  name: p.name,
-  category: p.category,
-  brand: p.brand,
-  model: p.model,
-  color: p.color,
-  shape: p.shape,
-  material: p.material,
-  gender: p.gender,
-  cost_price: p.costPrice,
-  sale_price: p.salePrice,
-  min_stock: p.minStock,
-  stock_by_branch: p.stockByBranch,
-  measurements: p.measurements,
-  description: p.description,
-  image: p.image,
-  featured: p.featured,
-  is_active_web: p.isActiveWeb,
-});
+export const mapProductToDb = (p: Product) => {
+  let dbMeasurements: any = p.measurements ? { ...p.measurements } : null;
+  if (p.contactLensSpecs || p.crystalSpecs || p.accessorySpecs) {
+    dbMeasurements = {
+      ...(dbMeasurements || {}),
+      ...(p.contactLensSpecs ? { _contactLensSpecs: p.contactLensSpecs } : {}),
+      ...(p.crystalSpecs ? { _crystalSpecs: p.crystalSpecs } : {}),
+      ...(p.accessorySpecs ? { _accessorySpecs: p.accessorySpecs } : {}),
+    };
+  }
+
+  return {
+    id: p.id,
+    code: p.code,
+    name: p.name,
+    category: p.category,
+    brand: p.brand,
+    model: p.model,
+    color: p.color,
+    shape: p.shape,
+    material: p.material,
+    gender: p.gender,
+    cost_price: p.costPrice,
+    sale_price: p.salePrice,
+    min_stock: p.minStock,
+    stock_by_branch: p.stockByBranch,
+    measurements: dbMeasurements,
+    description: p.description,
+    image: p.image,
+    featured: p.featured,
+    is_active_web: p.isActiveWeb,
+  };
+};
 
 export const mapPatientFromDb = (row: any): Patient => ({
   id: row.id,

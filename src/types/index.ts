@@ -173,11 +173,43 @@ export interface Invoice {
   relatedWorkOrderId?: string;
 }
 
+export type ProductCategory =
+  | 'Armazones'
+  | 'Sol'
+  | 'Cristales'
+  | 'Lentes de Contacto'
+  | 'Líquidos'
+  | 'Accesorios';
+
+export interface ContactLensSpecs {
+  modality: string;       // Diaria, Quincenal, Mensual, Tórica, Multifocal, Cosmética, RGP
+  power: string;          // Ej: -2.00 | -1.50 -0.75 x 180°
+  baseCurve: string;      // Curva Base (BC), ej: 8.4, 8.6
+  diameter: string;       // Diámetro (DIA), ej: 14.0, 14.2
+  packSize: string;       // Ej: Caja x 6 unid., Caja x 30 unid., Par
+  lotNumber?: string;     // Lote
+  expirationDate?: string; // Vencimiento (ej: 2027-08)
+}
+
+export interface CrystalSpecs {
+  lensType: string;       // Monofocal, Multifocal, Bifocal, Ocupacional
+  materialIndex: string;  // CR-39 1.50, Policarbonato 1.59, 1.60, 1.67, 1.74, Mineral
+  treatment: string;      // Antirreflejo, Blue Light, Transitions, Polarizado, Blanco
+  diopterRange?: string;  // Ej: Esf 0.00 a -6.00 / Cil -2.00
+  diameterMm?: string;    // Ej: 70mm, 65mm, 75mm
+}
+
+export interface AccessorySpecs {
+  presentation?: string;  // Ej: Botella 355ml, Spray 60ml, Estuche rígido c/paño
+  expirationDate?: string; // Opcional para líquidos/soluciones/gotas
+  lotNumber?: string;
+}
+
 export interface Product {
   id: string;
   code: string;
   name: string;
-  category: 'Armazones' | 'Cristales' | 'Sol' | 'Líquidos' | 'Accesorios';
+  category: ProductCategory;
   brand: string;
   model: string;
   color: string;
@@ -189,6 +221,9 @@ export interface Product {
   stockByBranch: Record<string, number>;
   minStock: number;
   measurements?: FrameMeasurements;
+  contactLensSpecs?: ContactLensSpecs;
+  crystalSpecs?: CrystalSpecs;
+  accessorySpecs?: AccessorySpecs;
   description: string;
   image: string;
   featured?: boolean;

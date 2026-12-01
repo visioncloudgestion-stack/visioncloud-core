@@ -1,22 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
-  Layers,
-  Plus,
-  DollarSign,
   Package,
   Upload,
   Camera,
   Globe,
   Image as ImageIcon,
   Trash2,
-  CheckCircle2,
-  RefreshCw,
   Video,
+  Eye,
   Sparkles,
+  Droplet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Product } from '../../types';
+import { ProductCategory } from '../../types';
 
 interface NewProductModalProps {
   isOpen: boolean;
@@ -27,30 +24,133 @@ const PRESET_SAMPLE_IMAGES = [
   { label: 'Wayfarer', url: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80' },
   { label: 'Clubmaster', url: 'https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=600&q=80' },
   { label: 'Aviador', url: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=600&q=80' },
-  { label: 'Carey', url: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=600&q=80' },
-  { label: 'Gotas/Líquido', url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80' },
+  { label: 'Estuche/Carey', url: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=600&q=80' },
+  { label: 'Lentes/Líquidos', url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80' },
 ];
+
+const CATEGORY_META: Record<
+  ProductCategory,
+  {
+    skuPrefix: string;
+    namePlaceholder: string;
+    brandPlaceholder: string;
+    modelPlaceholder: string;
+    colorLabel: string;
+    colorPlaceholder: string;
+    descPlaceholder: string;
+    defaultImage: string;
+  }
+> = {
+  Armazones: {
+    skuPrefix: 'ARM-',
+    namePlaceholder: 'Ej: Vulk The Master Acetate',
+    brandPlaceholder: 'Ray-Ban, Vulk, Rusty...',
+    modelPlaceholder: 'Ej: RB2140 / The Master',
+    colorLabel: 'Color',
+    colorPlaceholder: 'Ej: Negro Mate / Carey',
+    descPlaceholder: 'Detalles sobre materiales, estilo y bisagras...',
+    defaultImage: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80',
+  },
+  Sol: {
+    skuPrefix: 'SOL-',
+    namePlaceholder: 'Ej: Ray-Ban Aviator Polarizado',
+    brandPlaceholder: 'Ray-Ban, Oakley, Infinit...',
+    modelPlaceholder: 'Ej: RB3025 001/58',
+    colorLabel: 'Color / Cristal',
+    colorPlaceholder: 'Ej: Dorado / Verde G-15',
+    descPlaceholder: 'Filtro UV400, polarizado, material de lente...',
+    defaultImage: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=600&q=80',
+  },
+  Cristales: {
+    skuPrefix: 'CRI-',
+    namePlaceholder: 'Ej: Par Orgánico CR-39 Blue Light',
+    brandPlaceholder: 'Essilor, Zeiss, Hoya, Lab...',
+    modelPlaceholder: 'Ej: Varilux Comfort / Crizal',
+    colorLabel: 'Tono / Reflejo',
+    colorPlaceholder: 'Ej: Incoloro / AR Verde / Gris',
+    descPlaceholder: 'Detalles ópticos, laboratorio proveedor o demora...',
+    defaultImage: 'https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=600&q=80',
+  },
+  'Lentes de Contacto': {
+    skuPrefix: 'LC-',
+    namePlaceholder: 'Ej: Acuvue Oasys con Hydraclear (x6)',
+    brandPlaceholder: 'Acuvue, Alcon, CooperVision, Bausch...',
+    modelPlaceholder: 'Ej: Oasys / Air Optix / Biofinity',
+    colorLabel: 'Tinte / Color',
+    colorPlaceholder: 'Ej: Incoloras / Miel / Gris',
+    descPlaceholder: 'Hidrogel de silicona, filtro UV, uso diario/prolongado...',
+    defaultImage: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
+  },
+  Líquidos: {
+    skuPrefix: 'LIQ-',
+    namePlaceholder: 'Ej: Solución Multipropósito Renu 355ml',
+    brandPlaceholder: 'Bausch + Lomb, Alcon, Opti-Free...',
+    modelPlaceholder: 'Ej: Renu Fresh / Systane Ultra / Spray',
+    colorLabel: 'Tipo / Aroma',
+    colorPlaceholder: 'Ej: Solución Estéril / Spray Antivaho',
+    descPlaceholder: 'Indicaciones de uso, apto lentes blandas o cristales AR...',
+    defaultImage: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
+  },
+  Accesorios: {
+    skuPrefix: 'ACC-',
+    namePlaceholder: 'Ej: Caja Porta Anteojos Rígida + Paño',
+    brandPlaceholder: 'Vision 360, Genérico, Ray-Ban...',
+    modelPlaceholder: 'Ej: Estuche Imantado / Cordón / Paño XL',
+    colorLabel: 'Color / Diseño',
+    colorPlaceholder: 'Ej: Negro / Marrón / Surtidos',
+    descPlaceholder: 'Material, tamaño compatible (receta/sol), incluye microfibra...',
+    defaultImage: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=600&q=80',
+  },
+};
 
 export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClose }) => {
   const { addProduct, branches, activeBranch, isMultiBranch } = useApp();
 
-  const [code, setCode] = useState('ARM-VULK-01');
-  const [name, setName] = useState('Vulk The Master Acetate');
-  const [category, setCategory] = useState<'Armazones' | 'Cristales' | 'Sol' | 'Líquidos' | 'Accesorios'>('Armazones');
-  const [brand, setBrand] = useState('Vulk');
-  const [model, setModel] = useState('The Master C1');
-  const [color, setColor] = useState('Negro Mate');
-  const [shape, setShape] = useState<any>('Rectangular');
-  const [material, setMaterial] = useState<any>('Acetato');
-  const [gender, setGender] = useState<any>('Unisex');
-  const [costPrice, setCostPrice] = useState(55000);
-  const [salePrice, setSalePrice] = useState(125000);
+  const [category, setCategory] = useState<ProductCategory>('Armazones');
+  const [code, setCode] = useState('ARM-001');
+  const [name, setName] = useState('');
+  const [brand, setBrand] = useState('');
+  const [model, setModel] = useState('');
+  const [color, setColor] = useState('');
+  const [shape] = useState<'Rectangular'>('Rectangular');
+  const [material] = useState<'Acetato'>('Acetato');
+  const [gender] = useState<'Unisex'>('Unisex');
+  const [costPrice, setCostPrice] = useState(0);
+  const [salePrice, setSalePrice] = useState(0);
   const [minStock, setMinStock] = useState(3);
   const [initialQty, setInitialQty] = useState(5);
-  const [description, setDescription] = useState('Armazón oftálmico urbano de alta resistencia.');
-  
+  const [description, setDescription] = useState('');
+
+  // Frame measurements
+  const [caliber, setCaliber] = useState(52);
+  const [bridge, setBridge] = useState(18);
+  const [temple, setTemple] = useState(145);
+  const [diagonal, setDiagonal] = useState(56);
+  const [verticalB, setVerticalB] = useState(40);
+
+  // Contact lens specs
+  const [clModality, setClModality] = useState('Mensual');
+  const [clPower, setClPower] = useState('-2.00');
+  const [clBaseCurve, setClBaseCurve] = useState('8.6');
+  const [clDiameter, setClDiameter] = useState('14.2');
+  const [clPackSize, setClPackSize] = useState('Caja x 6 unid.');
+  const [clLotNumber, setClLotNumber] = useState('');
+  const [clExpirationDate, setClExpirationDate] = useState('');
+
+  // Crystal specs
+  const [crLensType, setCrLensType] = useState('Monofocal');
+  const [crMaterialIndex, setCrMaterialIndex] = useState('Orgánico CR-39 (1.50)');
+  const [crTreatment, setCrTreatment] = useState('Antirreflejo + Blue Light');
+  const [crDiopterRange, setCrDiopterRange] = useState('Esf 0.00 a -6.00 / Cil -2.00');
+  const [crDiameterMm, setCrDiameterMm] = useState('70mm');
+
+  // Liquids & Accessories specs
+  const [accPresentation, setAccPresentation] = useState('');
+  const [accLotNumber, setAccLotNumber] = useState('');
+  const [accExpirationDate, setAccExpirationDate] = useState('');
+
   // Image State & Methods (Gallery / Camera / URL)
-  const [image, setImage] = useState('https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80');
+  const [image, setImage] = useState(CATEGORY_META.Armazones.defaultImage);
   const [imageMethod, setImageMethod] = useState<'upload' | 'camera' | 'url'>('upload');
   const [inputUrl, setInputUrl] = useState('');
   const [isLiveCameraActive, setIsLiveCameraActive] = useState(false);
@@ -63,18 +163,30 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
-  // Measurements
-  const [caliber, setCaliber] = useState(52);
-  const [bridge, setBridge] = useState(18);
-  const [temple, setTemple] = useState(145);
-  const [diagonal, setDiagonal] = useState(56);
-  const [verticalB, setVerticalB] = useState(40);
+  const meta = CATEGORY_META[category];
 
   useEffect(() => {
     return () => {
       stopCameraStream();
     };
   }, []);
+
+  const handleCategoryChange = (newCat: ProductCategory) => {
+    setCategory(newCat);
+    const randomNum = Math.floor(100 + Math.random() * 900);
+    setCode(`${CATEGORY_META[newCat].skuPrefix}${randomNum}`);
+    // Update default placeholder image if user is still using one of the stock defaults
+    const isDefaultImg = Object.values(CATEGORY_META).some((m) => m.defaultImage === image);
+    if (isDefaultImg || !image) {
+      setImage(CATEGORY_META[newCat].defaultImage);
+    }
+    // Suggest internal-only by default for lab stock crystals if preferred, or keep visible
+    if (newCat === 'Cristales') {
+      setIsActiveWeb(false);
+    } else {
+      setIsActiveWeb(true);
+    }
+  };
 
   const stopCameraStream = () => {
     if (mediaStreamRef.current) {
@@ -145,44 +257,80 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
 
   if (!isOpen) return null;
 
+  const isFrameCategory = category === 'Armazones' || category === 'Sol';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const stockByBranch: Record<string, number> = {};
     branches.forEach((b) => {
-      stockByBranch[b.id] = b.id === activeBranch.id ? initialQty : 2;
+      stockByBranch[b.id] = b.id === activeBranch.id ? initialQty : 0;
     });
 
     addProduct({
-      code,
-      name,
+      code: code.trim() || `${meta.skuPrefix}${Date.now().toString().slice(-4)}`,
+      name: name.trim(),
       category,
-      brand,
-      model,
-      color,
-      shape,
-      material,
-      gender,
+      brand: brand.trim() || 'Genérico',
+      model: model.trim() || name.trim(),
+      color: color.trim() || 'Estándar',
+      shape: isFrameCategory ? shape : undefined,
+      material: isFrameCategory ? material : undefined,
+      gender: isFrameCategory ? gender : undefined,
       costPrice,
       salePrice,
       minStock,
       stockByBranch,
-      description,
-      image,
-      featured: true,
+      description: description.trim(),
+      image: image || meta.defaultImage,
+      featured: false,
       isActiveWeb,
-      measurements:
-        category === 'Armazones' || category === 'Sol'
+      measurements: isFrameCategory
+        ? { caliber, bridge, temple, diagonal, verticalB }
+        : undefined,
+      contactLensSpecs:
+        category === 'Lentes de Contacto'
           ? {
-              caliber,
-              bridge,
-              temple,
-              diagonal,
-              verticalB,
+              modality: clModality,
+              power: clPower.trim(),
+              baseCurve: clBaseCurve.trim(),
+              diameter: clDiameter.trim(),
+              packSize: clPackSize.trim(),
+              lotNumber: clLotNumber.trim() || undefined,
+              expirationDate: clExpirationDate.trim() || undefined,
+            }
+          : undefined,
+      crystalSpecs:
+        category === 'Cristales'
+          ? {
+              lensType: crLensType,
+              materialIndex: crMaterialIndex,
+              treatment: crTreatment,
+              diopterRange: crDiopterRange.trim() || undefined,
+              diameterMm: crDiameterMm.trim() || undefined,
+            }
+          : undefined,
+      accessorySpecs:
+        category === 'Líquidos' || category === 'Accesorios'
+          ? {
+              presentation: accPresentation.trim() || undefined,
+              lotNumber: accLotNumber.trim() || undefined,
+              expirationDate: accExpirationDate.trim() || undefined,
             }
           : undefined,
     });
 
+    // Reset basic text fields for next entry
+    setName('');
+    setBrand('');
+    setModel('');
+    setColor('');
+    setDescription('');
+    setAccPresentation('');
+    setAccLotNumber('');
+    setAccExpirationDate('');
+    setClLotNumber('');
+    setClExpirationDate('');
     stopCameraStream();
     onClose();
   };
@@ -196,7 +344,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
       }}
     >
       <div
-        className="w-full max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl animate-in zoom-in-95 flex flex-col max-h-[88vh] cursor-default overflow-hidden"
+        className="w-full max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl animate-in zoom-in-95 flex flex-col max-h-[90vh] cursor-default overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}
@@ -207,7 +355,9 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
             </div>
             <div>
               <h2 className="text-xs sm:text-sm font-bold text-slate-100">Nuevo Artículo de Inventario</h2>
-              <p className="text-[10px] text-slate-400">Carga técnica, control de stock y foto para la vidriera web</p>
+              <p className="text-[10px] text-slate-400">
+                Armazones, cristales, lentes de contacto, soluciones líquidas y accesorios varios
+              </p>
             </div>
           </div>
           <button
@@ -224,23 +374,23 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
         {/* 2-Column Responsive Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-            
             {/* Left Column: Product Data & Pricing (7 cols) */}
             <div className="lg:col-span-7 space-y-2.5">
               {/* Row 1: Category, Code, Name */}
-              <div className="grid grid-cols-3 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
                 <div>
                   <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Categoría</label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as any)}
+                    onChange={(e) => handleCategoryChange(e.target.value as ProductCategory)}
                     className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="Armazones">Armazones Receta</option>
                     <option value="Sol">Anteojos de Sol</option>
-                    <option value="Cristales">Cristales Stock</option>
-                    <option value="Líquidos">Líquidos / Gotas</option>
-                    <option value="Accesorios">Accesorios</option>
+                    <option value="Cristales">Cristales de Stock</option>
+                    <option value="Lentes de Contacto">Lentes de Contacto</option>
+                    <option value="Líquidos">Líquidos / Soluciones / Gotas</option>
+                    <option value="Accesorios">Accesorios (Estuches, Paños...)</option>
                   </select>
                 </div>
                 <div>
@@ -254,58 +404,64 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nombre</label>
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nombre *</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    placeholder={meta.namePlaceholder}
+                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Row 2: Brand, Model, Color */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Marca</label>
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Marca *</label>
                   <input
                     type="text"
                     required
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
-                    placeholder="Ray-Ban, Vulk..."
-                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    placeholder={meta.brandPlaceholder}
+                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Modelo</label>
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Modelo / Línea *</label>
                   <input
                     type="text"
                     required
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    placeholder={meta.modelPlaceholder}
+                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Color</label>
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    {meta.colorLabel}
+                  </label>
                   <input
                     type="text"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
-                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    placeholder={meta.colorPlaceholder}
+                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Row 3: Pricing & Stock (4 inputs) */}
-              <div className="grid grid-cols-4 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
                 <div>
                   <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Costo ($)</label>
                   <input
                     type="number"
-                    step="500"
+                    min="0"
+                    step="100"
                     value={costPrice}
                     onChange={(e) => setCostPrice(parseInt(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono text-slate-200 focus:border-indigo-500 focus:outline-none"
@@ -315,7 +471,8 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                   <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Venta ($)</label>
                   <input
                     type="number"
-                    step="500"
+                    min="0"
+                    step="100"
                     value={salePrice}
                     onChange={(e) => setSalePrice(parseInt(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono font-bold text-emerald-400 focus:border-emerald-500 focus:outline-none"
@@ -325,6 +482,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                   <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Stock Inicial</label>
                   <input
                     type="number"
+                    min="0"
                     value={initialQty}
                     onChange={(e) => setInitialQty(parseInt(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono text-indigo-300 focus:border-indigo-500 focus:outline-none"
@@ -334,6 +492,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                   <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Mínimo Alerta</label>
                   <input
                     type="number"
+                    min="0"
                     value={minStock}
                     onChange={(e) => setMinStock(parseInt(e.target.value) || 0)}
                     className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono text-amber-400 focus:border-amber-500 focus:outline-none"
@@ -341,10 +500,10 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                 </div>
               </div>
 
-              {/* Row 4: Measurements if Frame */}
-              {(category === 'Armazones' || category === 'Sol') && (
-                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-2">
-                  <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider mb-1">
+              {/* Row 4A: Measurements if Frame or Sunglasses */}
+              {isFrameCategory && (
+                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5">
+                  <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider mb-1.5">
                     Medidas Técnicas de Aro y Patilla (mm)
                   </div>
                   <div className="grid grid-cols-5 gap-1.5 text-center">
@@ -397,15 +556,232 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                 </div>
               )}
 
+              {/* Row 4B: Contact Lenses Technical Block */}
+              {category === 'Lentes de Contacto' && (
+                <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-2.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[9px] font-bold text-cyan-400 uppercase tracking-wider">
+                    <Eye className="h-3 w-3" />
+                    <span>Parámetros de Contactología, Lote y Vencimiento</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Modalidad / Tipo</label>
+                      <select
+                        value={clModality}
+                        onChange={(e) => setClModality(e.target.value)}
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
+                      >
+                        <option value="Descartable Diaria">Descartable Diaria</option>
+                        <option value="Quincenal">Quincenal</option>
+                        <option value="Mensual">Mensual</option>
+                        <option value="Tórica (Astigmatismo)">Tórica (Astigmatismo)</option>
+                        <option value="Multifocal">Multifocal</option>
+                        <option value="Cosmética / Color">Cosmética / Color</option>
+                        <option value="Gas Permeable (RGP)">Gas Permeable (RGP)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Graduación / Potencia</label>
+                      <input
+                        type="text"
+                        value={clPower}
+                        onChange={(e) => setClPower(e.target.value)}
+                        placeholder="-2.00 o -1.50/-0.75x180"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Curva Base (BC)</label>
+                      <input
+                        type="text"
+                        value={clBaseCurve}
+                        onChange={(e) => setClBaseCurve(e.target.value)}
+                        placeholder="8.4 / 8.6"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Diámetro (DIA)</label>
+                      <input
+                        type="text"
+                        value={clDiameter}
+                        onChange={(e) => setClDiameter(e.target.value)}
+                        placeholder="14.0 / 14.2"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Presentación</label>
+                      <input
+                        type="text"
+                        value={clPackSize}
+                        onChange={(e) => setClPackSize(e.target.value)}
+                        placeholder="Caja x 6 unid. / x 30"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Nro. de Lote</label>
+                      <input
+                        type="text"
+                        value={clLotNumber}
+                        onChange={(e) => setClLotNumber(e.target.value)}
+                        placeholder="Ej: L26-8841"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Vencimiento</label>
+                      <input
+                        type="month"
+                        value={clExpirationDate}
+                        onChange={(e) => setClExpirationDate(e.target.value)}
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-amber-300 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Row 4C: Crystals Technical Block */}
+              {category === 'Cristales' && (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-2.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[9px] font-bold text-emerald-400 uppercase tracking-wider">
+                    <Sparkles className="h-3 w-3" />
+                    <span>Especificaciones Técnicas del Cristal</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Diseño / Tipo</label>
+                      <select
+                        value={crLensType}
+                        onChange={(e) => setCrLensType(e.target.value)}
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      >
+                        <option value="Monofocal">Monofocal</option>
+                        <option value="Multifocal Progresivo">Multifocal Progresivo</option>
+                        <option value="Bifocal">Bifocal</option>
+                        <option value="Ocupacional / Oficina">Ocupacional / Oficina</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Material / Índice</label>
+                      <select
+                        value={crMaterialIndex}
+                        onChange={(e) => setCrMaterialIndex(e.target.value)}
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      >
+                        <option value="Orgánico CR-39 (1.50)">Orgánico CR-39 (1.50)</option>
+                        <option value="Policarbonato (1.59)">Policarbonato (1.59)</option>
+                        <option value="Alto Índice 1.60">Alto Índice 1.60</option>
+                        <option value="Alto Índice 1.67">Alto Índice 1.67</option>
+                        <option value="Ultra Delgado 1.74">Ultra Delgado 1.74</option>
+                        <option value="Trivex (1.53)">Trivex (1.53)</option>
+                        <option value="Mineral">Mineral</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Tratamiento</label>
+                      <input
+                        type="text"
+                        value={crTreatment}
+                        onChange={(e) => setCrTreatment(e.target.value)}
+                        placeholder="Blue Light, Transitions, AR..."
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-2">
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Rango Dióptrico / Stock</label>
+                      <input
+                        type="text"
+                        value={crDiopterRange}
+                        onChange={(e) => setCrDiopterRange(e.target.value)}
+                        placeholder="Ej: Esf 0.00 a -6.00 / Cil -2.00"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-emerald-300 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Diámetro</label>
+                      <input
+                        type="text"
+                        value={crDiameterMm}
+                        onChange={(e) => setCrDiameterMm(e.target.value)}
+                        placeholder="70mm / 65mm"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Row 4D: Liquids & Accessories Technical Block */}
+              {(category === 'Líquidos' || category === 'Accesorios') && (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-2.5 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[9px] font-bold text-sky-400 uppercase tracking-wider">
+                    <Droplet className="h-3 w-3" />
+                    <span>
+                      {category === 'Líquidos'
+                        ? 'Presentación, Lote y Vencimiento (Soluciones / Limpiadores)'
+                        : 'Presentación del Accesorio (Estuches, Cajas, Paños, Cordones)'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className={category === 'Accesorios' ? 'sm:col-span-2' : ''}>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">Presentación / Contenido</label>
+                      <input
+                        type="text"
+                        value={accPresentation}
+                        onChange={(e) => setAccPresentation(e.target.value)}
+                        placeholder={
+                          category === 'Líquidos'
+                            ? 'Ej: Botella 355ml + portalentes / Spray 60ml'
+                            : 'Ej: Caja rígida con paño / Pack x10 paños'
+                        }
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-bold uppercase text-slate-400">
+                        Lote {category === 'Accesorios' ? '(Opcional)' : ''}
+                      </label>
+                      <input
+                        type="text"
+                        value={accLotNumber}
+                        onChange={(e) => setAccLotNumber(e.target.value)}
+                        placeholder="Ej: L26-102"
+                        className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:border-sky-500 focus:outline-none"
+                      />
+                    </div>
+                    {category === 'Líquidos' && (
+                      <div>
+                        <label className="text-[8px] font-bold uppercase text-slate-400">Vencimiento</label>
+                        <input
+                          type="month"
+                          value={accExpirationDate}
+                          onChange={(e) => setAccExpirationDate(e.target.value)}
+                          className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-mono text-amber-300 focus:border-sky-500 focus:outline-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Row 5: Description */}
               <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Descripción comercial</label>
+                <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                  Descripción comercial / Notas internas
+                </label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Detalles sobre materiales, estilo y bisagras..."
-                  className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                  placeholder={meta.descPlaceholder}
+                  className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -489,7 +865,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                   ) : image ? (
                     <img
                       src={image}
-                      alt="Vista previa del armazón"
+                      alt="Vista previa del producto"
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -612,7 +988,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                       Publicar en Vidriera Web
                     </div>
                     <div className="text-[9px] text-slate-400">
-                      {isActiveWeb ? 'Visible en catálogo online' : 'Oculto (solo uso interno)'}
+                      {isActiveWeb ? 'Visible en catálogo online' : 'Oculto (solo stock interno)'}
                     </div>
                   </div>
                 </div>
@@ -635,7 +1011,8 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
           {/* Footer Controls */}
           <div className="flex items-center justify-between pt-2 border-t border-slate-800 shrink-0">
             <div className="text-[10px] text-slate-400">
-              {isMultiBranch ? 'Sucursal de ingreso:' : 'Local de ingreso:'} <strong className="text-indigo-400">{activeBranch.name}</strong>
+              {isMultiBranch ? 'Sucursal de ingreso:' : 'Local de ingreso:'}{' '}
+              <strong className="text-indigo-400">{activeBranch.name}</strong>
             </div>
 
             <div className="flex gap-2">
@@ -653,7 +1030,7 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                 type="submit"
                 className="rounded-lg bg-indigo-500 hover:bg-indigo-400 px-4 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/20"
               >
-                Dar de Alta en Catálogo
+                Dar de Alta en Inventario
               </button>
             </div>
           </div>

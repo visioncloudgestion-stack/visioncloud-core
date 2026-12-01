@@ -332,7 +332,7 @@ export const CatalogModule: React.FC = () => {
           {/* Categories */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <span className="text-xs font-bold text-slate-400 shrink-0">Categoría:</span>
-            {['ALL', 'Armazones', 'Sol', 'Cristales', 'Líquidos', 'Accesorios'].map((cat) => {
+            {['ALL', 'Armazones', 'Sol', 'Cristales', 'Lentes de Contacto', 'Líquidos', 'Accesorios'].map((cat) => {
               const isSelected = selectedCategory === cat;
               return (
                 <button
@@ -427,6 +427,21 @@ export const CatalogModule: React.FC = () => {
                     {product.measurements && (
                       <div className="text-[10px] font-mono text-slate-400 mt-1">
                         Calibre: {product.measurements.caliber}mm • Puente: {product.measurements.bridge}mm
+                      </div>
+                    )}
+                    {product.contactLensSpecs && (
+                      <div className="text-[10px] font-mono text-cyan-400 mt-1">
+                        {product.contactLensSpecs.modality} • {product.contactLensSpecs.packSize}
+                      </div>
+                    )}
+                    {product.crystalSpecs && (
+                      <div className="text-[10px] text-emerald-400 mt-1">
+                        {product.crystalSpecs.materialIndex} • {product.crystalSpecs.treatment}
+                      </div>
+                    )}
+                    {product.accessorySpecs?.presentation && (
+                      <div className="text-[10px] text-slate-400 mt-1">
+                        {product.accessorySpecs.presentation}
                       </div>
                     )}
                   </div>

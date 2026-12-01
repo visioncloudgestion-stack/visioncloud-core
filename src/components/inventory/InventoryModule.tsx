@@ -55,8 +55,9 @@ export const InventoryModule: React.FC = () => {
     { id: 'Armazones', label: 'Armazones Receta' },
     { id: 'Sol', label: 'Anteojos de Sol' },
     { id: 'Cristales', label: 'Cristales de Stock' },
+    { id: 'Lentes de Contacto', label: 'Lentes de Contacto' },
     { id: 'Líquidos', label: 'Líquidos y Gotas' },
-    { id: 'Accesorios', label: 'Accesorios' },
+    { id: 'Accesorios', label: 'Accesorios y Varios' },
   ];
 
   // Filtering
@@ -235,7 +236,7 @@ export const InventoryModule: React.FC = () => {
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-2 px-2.5 sm:px-3">Artículo / Código</th>
                 <th className="py-2 px-2 sm:px-3">Categoría</th>
-                <th className="py-2 px-2 sm:px-3">Medidas Técnicas</th>
+                <th className="py-2 px-2 sm:px-3">Especificaciones</th>
                 <th className="py-2 px-2 sm:px-3">Costo / Venta</th>
                 <th className="py-2 px-2 sm:px-3">
                   {isMultiBranch ? `Stock ${activeBranch.name.split(' ')[0]}` : 'Stock Actual'}
@@ -286,12 +287,26 @@ export const InventoryModule: React.FC = () => {
 
                     {/* Category */}
                     <td className="py-2 px-2 sm:px-3">
-                      <span className="rounded-md bg-slate-100 dark:bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                          p.category === 'Lentes de Contacto'
+                            ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
+                            : p.category === 'Cristales'
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                            : p.category === 'Líquidos'
+                            ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                            : p.category === 'Sol'
+                            ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                            : p.category === 'Accesorios'
+                            ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+                            : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
                         {p.category}
                       </span>
                     </td>
 
-                    {/* Measurements */}
+                    {/* Technical Specs by Category */}
                     <td className="py-2 px-2 sm:px-3 font-mono text-[10px]">
                       {p.measurements ? (
                         <div className="text-slate-700 dark:text-slate-300">
@@ -299,6 +314,31 @@ export const InventoryModule: React.FC = () => {
                           <div className="text-[9px] text-slate-500">
                             Diag: {p.measurements.diagonal} • B: {p.measurements.verticalB}
                           </div>
+                        </div>
+                      ) : p.contactLensSpecs ? (
+                        <div className="text-cyan-400">
+                          {p.contactLensSpecs.power} • BC {p.contactLensSpecs.baseCurve} / Ø{p.contactLensSpecs.diameter}
+                          <div className="text-[9px] text-slate-400 font-sans">
+                            {p.contactLensSpecs.packSize}
+                            {p.contactLensSpecs.expirationDate ? ` • Vto: ${p.contactLensSpecs.expirationDate}` : ''}
+                          </div>
+                        </div>
+                      ) : p.crystalSpecs ? (
+                        <div className="text-emerald-400 font-sans">
+                          {p.crystalSpecs.lensType} • {p.crystalSpecs.materialIndex}
+                          <div className="text-[9px] text-slate-400">
+                            {p.crystalSpecs.treatment}
+                            {p.crystalSpecs.diameterMm ? ` • ${p.crystalSpecs.diameterMm}` : ''}
+                          </div>
+                        </div>
+                      ) : p.accessorySpecs?.presentation ? (
+                        <div className="text-slate-300 font-sans">
+                          {p.accessorySpecs.presentation}
+                          {p.accessorySpecs.expirationDate && (
+                            <div className="text-[9px] text-amber-400 font-mono">
+                              Vto: {p.accessorySpecs.expirationDate}
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <span className="text-slate-400">-</span>
