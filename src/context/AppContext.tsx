@@ -47,6 +47,14 @@ interface AppContextType {
   updateStoreSettings: (settings: StoreSettings) => void;
   isStoreSettingsOpen: boolean;
   setIsStoreSettingsOpen: (open: boolean) => void;
+  // Access Control: Seller (no costs) vs Owner/Admin (PIN protected)
+  userRole: 'seller' | 'admin';
+  isAdmin: boolean;
+  unlockAdminMode: (pin: string) => boolean;
+  lockAdminMode: () => void;
+  isPinModalOpen: boolean;
+  setIsPinModalOpen: (open: boolean) => void;
+  openProtectedSettings: () => void;
   // Patients & Prescriptions
   patients: Patient[];
   addPatient: (patient: Omit<Patient, 'id' | 'createdAt' | 'totalOrdersCount' | 'prescriptions'>) => Patient;
@@ -165,6 +173,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [isStoreSettingsOpen, setIsStoreSettingsOpen] = useState<boolean>(false);
+
+  // Access Control: starts in 'seller' mode by default (costs hidden for employees)
+  const [userRole, setUserRole] = useState<'seller' | 'admin'>(() => {
+    return sessionStorage.getItem('visioncloud_role') === 'admin' ? 'admin' : 'seller';
+  });
+  const [isPinModalOpen, setIsPinModalOpen] = useState<boolean>(false);
+  const [pendingOpenSettings, setPendingOpenSettings] = useState<boolean>(false);
+
+  const isAdmin = userRole === 'admin';
+
+  const unlockAdminMode = (pin: string): boolean => {
+    const validPin = (storeSettings.adminPin || '1234').trim();
+    if (pin.trim() === validPin) {
+      setUserRole('admin');
+      sessionStorage.setItem('visioncloud_role', 'admin');
+      setIsPinModalOpen(false);
+      addToast({
+        type: 'success',
+        title: 'Modo Dueño / Admin activado',
+        message: 'Ahora podés ver costos, márgenes y acceder a la configuración.',
+      });
+      if (pendingOpenSettings) {
+        setPendingOpenSettings(false);
+        setIsStoreSettingsOpen(true);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const lockAdminMode = () => {
+    setUserRole('seller');
+    sessionStorage.removeItem('visioncloud_role');
+    setIsStoreSettingsOpen(false);
+    addToast({
+      type: 'info',
+      title: 'Modo Vendedor activado',
+      message: 'Costos y configuración protegidos. Solo lista de precios visible.',
+    });
+  };
+
+  const openProtectedSettings = () => {
+    if (isAdmin) {
+      setIsStoreSettingsOpen(true);
+    } else {
+      setPendingOpenSettings(true);
+      setIsPinModalOpen(true);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem('visioncloud_store_settings', JSON.stringify(storeSettings));
@@ -742,6 +799,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateStoreSettings,
         isStoreSettingsOpen,
         setIsStoreSettingsOpen,
+        userRole,
+        isAdmin,
+        unlockAdminMode,
+        lockAdminMode,
+        isPinModalOpen,
+        setIsPinModalOpen,
+        openProtectedSettings,
         patients,
         addPatient,
         updatePatient,

@@ -40,6 +40,7 @@ export interface StoreSettings {
   email: string;
   adminName: string;
   adminRole: string;
+  adminPin?: string;
 }
 
 export interface EyeMeasurement {

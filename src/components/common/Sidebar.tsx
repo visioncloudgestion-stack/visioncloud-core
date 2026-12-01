@@ -28,7 +28,7 @@ export const Sidebar: React.FC = () => {
     activeBranch,
     isMultiBranch,
     storeSettings,
-    setIsStoreSettingsOpen,
+    openProtectedSettings,
   } = useApp();
 
   const currentTheme = MODULE_THEMES[activeModule];
@@ -103,8 +103,8 @@ export const Sidebar: React.FC = () => {
         <div className="flex h-13 items-center justify-between border-b border-slate-200 px-3.5 dark:border-slate-800/80">
           <button
             type="button"
-            onClick={() => setIsStoreSettingsOpen(true)}
-            title="Configurar nombre y datos de la óptica"
+            onClick={openProtectedSettings}
+            title="Configurar nombre y datos de la óptica (PIN Dueño)"
             className="group flex items-center gap-2.5 text-left min-w-0 flex-1"
           >
             {/* Custom Modern Logo: Cloud + Lens */}

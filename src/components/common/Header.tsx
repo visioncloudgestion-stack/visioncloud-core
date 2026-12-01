@@ -16,11 +16,14 @@ import {
   CloudOff,
   RefreshCw,
   Settings,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { MODULE_THEMES } from '../../data/mockData';
 import { AddBranchModal } from './AddBranchModal';
 import { StoreSettingsModal } from './StoreSettingsModal';
+import { AdminPinModal } from './AdminPinModal';
 
 export const Header: React.FC = () => {
   const {
@@ -40,6 +43,11 @@ export const Header: React.FC = () => {
     storeSettings,
     isStoreSettingsOpen,
     setIsStoreSettingsOpen,
+    isAdmin,
+    lockAdminMode,
+    isPinModalOpen,
+    setIsPinModalOpen,
+    openProtectedSettings,
   } = useApp();
 
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
@@ -106,8 +114,8 @@ export const Header: React.FC = () => {
             <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
               <button
                 type="button"
-                onClick={() => setIsStoreSettingsOpen(true)}
-                title="Clic para editar los datos de tu óptica"
+                onClick={openProtectedSettings}
+                title={isAdmin ? 'Clic para editar los datos de tu óptica' : 'Requiere PIN de Dueño para editar'}
                 className="flex items-center gap-1.5 hover:text-cyan-400 transition"
               >
                 <Building2 className="h-3 w-3 text-indigo-400" />
@@ -232,55 +240,61 @@ export const Header: React.FC = () => {
             />
           </button>
 
-          {/* Reset Demo Data */}
-          <div className="relative">
-            <button
-              onClick={() => setShowResetConfirm(!showResetConfirm)}
-              title="Restaurar datos demo"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
+          {/* Reset Demo Data (Admin only) */}
+          {isAdmin && (
+            <div className="relative">
+              <button
+                onClick={() => setShowResetConfirm(!showResetConfirm)}
+                title="Restaurar datos demo"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
 
-            {showResetConfirm && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowResetConfirm(false)}
-                />
-                <div className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                  <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    ¿Restaurar datos de prueba?
+              {showResetConfirm && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowResetConfirm(false)}
+                  />
+                  <div className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      ¿Restaurar datos de prueba?
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      Se resetearán pacientes, órdenes, caja y catálogo al estado original de la demo.
+                    </p>
+                    <div className="mt-3 flex justify-end gap-2">
+                      <button
+                        onClick={() => setShowResetConfirm(false)}
+                        className="rounded-md px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        onClick={() => {
+                          resetToDefaults();
+                          setShowResetConfirm(false);
+                        }}
+                        className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-600"
+                      >
+                        Restaurar
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Se resetearán pacientes, órdenes, caja y catálogo al estado original de la demo.
-                  </p>
-                  <div className="mt-3 flex justify-end gap-2">
-                    <button
-                      onClick={() => setShowResetConfirm(false)}
-                      className="rounded-md px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      onClick={() => {
-                        resetToDefaults();
-                        setShowResetConfirm(false);
-                      }}
-                      className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-600"
-                    >
-                      Restaurar
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+                </>
+              )}
+            </div>
+          )}
 
-          {/* Store Settings Button */}
+          {/* Store Settings Button (PIN protected) */}
           <button
-            onClick={() => setIsStoreSettingsOpen(true)}
-            title="Configuración de la Óptica (nombre, dirección, WhatsApp, CUIT)"
+            onClick={openProtectedSettings}
+            title={
+              isAdmin
+                ? 'Configuración de la Óptica (nombre, dirección, WhatsApp, CUIT, PIN)'
+                : 'Configuración de la Óptica (requiere PIN de Dueño)'
+            }
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-cyan-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-cyan-400"
           >
             <Settings className="h-3.5 w-3.5" />
@@ -295,28 +309,48 @@ export const Header: React.FC = () => {
             {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          {/* User / Staff badge */}
-          <button
-            type="button"
-            onClick={() => setIsStoreSettingsOpen(true)}
-            title="Editar perfil de la óptica y responsable"
-            className="hidden items-center gap-2 border-l border-slate-200 pl-3 dark:border-slate-800 sm:flex hover:opacity-80 transition"
-          >
-            <div
-              className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white shadow"
-              style={{ backgroundColor: currentTheme.colorHex }}
+          {/* Role Switcher: Seller (No Costs) vs Admin (PIN Unlocked) */}
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={lockAdminMode}
+              title="Modo Dueño activo (ves costos). Clic para bloquear y volver a Modo Vendedor."
+              className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-left hover:bg-emerald-500/20 transition"
             >
-              {adminInitials}
-            </div>
-            <div className="text-left">
-              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                {storeSettings.adminName}
+              <div
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white shadow"
+                style={{ backgroundColor: currentTheme.colorHex }}
+              >
+                {adminInitials}
               </div>
-              <div className="flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300">
-                <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" /> {storeSettings.adminRole}
+              <div className="hidden sm:block">
+                <div className="text-[11px] font-bold text-emerald-400 flex items-center gap-1 leading-tight">
+                  <Unlock className="h-2.5 w-2.5" />
+                  <span className="truncate max-w-[90px]">{storeSettings.adminName}</span>
+                </div>
+                <div className="text-[9px] text-slate-400 leading-tight">
+                  Dueño • Clic p/ bloquear
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsPinModalOpen(true)}
+              title="Estás en Modo Vendedor (costos ocultos). Clic para desbloquear Modo Dueño con PIN."
+              className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-left hover:bg-amber-500/20 transition"
+            >
+              <Lock className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              <div className="hidden sm:block">
+                <div className="text-[11px] font-bold text-amber-400 leading-tight">
+                  Modo Vendedor
+                </div>
+                <div className="text-[9px] text-slate-400 leading-tight">
+                  Sin costos • Ingresar PIN
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       </header>
 
@@ -330,6 +364,12 @@ export const Header: React.FC = () => {
       <StoreSettingsModal
         isOpen={isStoreSettingsOpen}
         onClose={() => setIsStoreSettingsOpen(false)}
+      />
+
+      {/* Admin PIN Unlock Modal */}
+      <AdminPinModal
+        isOpen={isPinModalOpen}
+        onClose={() => setIsPinModalOpen(false)}
       />
     </>
   );

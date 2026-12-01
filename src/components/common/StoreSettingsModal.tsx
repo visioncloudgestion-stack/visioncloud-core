@@ -10,6 +10,7 @@ import {
   Save,
   Sparkles,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { StoreSettings } from '../../types';
@@ -263,7 +264,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
               <span>Responsable / Profesional a Cargo</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-300 mb-1">
                   Nombre y Apellido
@@ -287,6 +288,21 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({ isOpen, 
                   onChange={(e) => handleChange('adminRole', e.target.value)}
                   placeholder="Ej: Óptico Técnico / Admin"
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-amber-300 mb-1 flex items-center gap-1">
+                  <Lock className="h-3 w-3 text-amber-400" /> PIN Dueño (4 dígitos)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={formData.adminPin || ''}
+                  onChange={(e) => handleChange('adminPin', e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+                  placeholder="1234"
+                  className="w-full rounded-xl border border-amber-500/40 bg-slate-950 px-3.5 py-2 text-xs font-mono font-bold tracking-widest text-amber-300 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
                 />
               </div>
             </div>

@@ -104,7 +104,7 @@ const CATEGORY_META: Record<
 };
 
 export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClose }) => {
-  const { addProduct, branches, activeBranch, isMultiBranch } = useApp();
+  const { addProduct, branches, activeBranch, isMultiBranch, isAdmin } = useApp();
 
   const [category, setCategory] = useState<ProductCategory>('Armazones');
   const [code, setCode] = useState('ARM-001');
@@ -454,21 +454,29 @@ export const NewProductModal: React.FC<NewProductModalProps> = ({ isOpen, onClos
                 </div>
               </div>
 
-              {/* Row 3: Pricing & Stock (4 inputs) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              {/* Row 3: Pricing & Stock */}
+              <div
+                className={`grid grid-cols-2 ${
+                  isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+                } gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800`}
+              >
+                {isAdmin && (
+                  <div>
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Costo ($)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={costPrice}
+                      onChange={(e) => setCostPrice(parseInt(e.target.value) || 0)}
+                      className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                )}
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Costo ($)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={costPrice}
-                    onChange={(e) => setCostPrice(parseInt(e.target.value) || 0)}
-                    className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs font-mono text-slate-200 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Venta ($)</label>
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    {isAdmin ? 'Venta ($)' : 'Precio Lista ($)'}
+                  </label>
                   <input
                     type="number"
                     min="0"

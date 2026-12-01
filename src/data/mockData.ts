@@ -92,6 +92,7 @@ export const INITIAL_STORE_SETTINGS: StoreSettings = {
   email: 'contacto@vision360.com.ar',
   adminName: 'Administrador',
   adminRole: 'Optometría / Admin',
+  adminPin: '1234',
 };
 
 export const INITIAL_BRANCHES: Branch[] = [

@@ -20,6 +20,8 @@ import {
   Trash2,
   Globe,
   X,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types';
@@ -37,6 +39,9 @@ export const InventoryModule: React.FC = () => {
     updateProductStock,
     toggleProductWebVisibility,
     deleteProduct,
+    isAdmin,
+    setIsPinModalOpen,
+    lockAdminMode,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,6 +101,8 @@ export const InventoryModule: React.FC = () => {
     return stock <= p.minStock;
   }).length;
 
+  const publishedProductsCount = products.filter((p) => p.isActiveWeb !== false).length;
+
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-slate-900/30 p-3 sm:p-4 space-y-3">
       {/* Module Header */}
@@ -125,6 +132,27 @@ export const InventoryModule: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {!isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setIsPinModalOpen(true)}
+              title="Los empleados ven solo precios de venta. Hacé clic para desbloquear costos con PIN de dueño."
+              className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-bold text-amber-400 transition"
+            >
+              <Lock className="h-3 w-3" />
+              <span>Lista de Precios (Costos ocultos)</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={lockAdminMode}
+              title="Estás viendo costos de dueño. Clic para volver a Modo Vendedor."
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-400 transition"
+            >
+              <Unlock className="h-3 w-3" />
+              <span>Vista Admin • Ocultar Costos</span>
+            </button>
+          )}
           <button
             onClick={() => setIsNewProductModalOpen(true)}
             className="flex items-center gap-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-indigo-500/20 transition"
@@ -137,21 +165,38 @@ export const InventoryModule: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        {/* Metric 1: Valuation */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 sm:p-3 shadow-sm">
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span>{isMultiBranch ? `Valorización Stock (${activeBranch.code})` : 'Valorización Total Stock'}</span>
-            <div className="p-1 rounded-md bg-indigo-500/10 text-indigo-400">
-              <TrendingUp className="h-3.5 w-3.5" />
+        {/* Metric 1: Valuation (Admin only) or Published Web Catalog (Seller mode) */}
+        {isAdmin ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 sm:p-3 shadow-sm">
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{isMultiBranch ? `Valorización Stock (${activeBranch.code})` : 'Valorización Total Stock'}</span>
+              <div className="p-1 rounded-md bg-indigo-500/10 text-indigo-400">
+                <TrendingUp className="h-3.5 w-3.5" />
+              </div>
+            </div>
+            <div className="mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-white font-mono">
+              {formatCurrency(branchValuation)}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">
+              {isMultiBranch ? 'Precio de venta al público en esta sucursal' : 'Valor comercial del inventario en local'}
             </div>
           </div>
-          <div className="mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-white font-mono">
-            {formatCurrency(branchValuation)}
+        ) : (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 sm:p-3 shadow-sm">
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Vidriera Web Activa</span>
+              <div className="p-1 rounded-md bg-rose-500/10 text-rose-400">
+                <Globe className="h-3.5 w-3.5" />
+              </div>
+            </div>
+            <div className="mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-white font-mono">
+              {publishedProductsCount} artículos
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">
+              Disponibles en lista de precios y catálogo online
+            </div>
           </div>
-          <div className="mt-0.5 text-[10px] text-slate-500">
-            {isMultiBranch ? 'Precio de venta al público en esta sucursal' : 'Valor comercial del inventario en local'}
-          </div>
-        </div>
+        )}
 
         {/* Metric 2: Total Units */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 sm:p-3 shadow-sm">
@@ -237,7 +282,7 @@ export const InventoryModule: React.FC = () => {
                 <th className="py-2 px-2.5 sm:px-3">Artículo / Código</th>
                 <th className="py-2 px-2 sm:px-3">Categoría</th>
                 <th className="py-2 px-2 sm:px-3">Especificaciones</th>
-                <th className="py-2 px-2 sm:px-3">Costo / Venta</th>
+                <th className="py-2 px-2 sm:px-3">{isAdmin ? 'Costo / Venta' : 'Precio Lista'}</th>
                 <th className="py-2 px-2 sm:px-3">
                   {isMultiBranch ? `Stock ${activeBranch.name.split(' ')[0]}` : 'Stock Actual'}
                 </th>
@@ -350,9 +395,11 @@ export const InventoryModule: React.FC = () => {
                       <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
                         {formatCurrency(p.salePrice)}
                       </div>
-                      <div className="text-[9px] text-slate-500">
-                        Costo: {formatCurrency(p.costPrice)}
-                      </div>
+                      {isAdmin && (
+                        <div className="text-[9px] text-slate-500">
+                          Costo: {formatCurrency(p.costPrice)}
+                        </div>
+                      )}
                     </td>
 
                     {/* Stock in Active Branch with Quick Adjust */}
@@ -452,13 +499,17 @@ export const InventoryModule: React.FC = () => {
                             <span className="hidden xl:inline">Transferir</span>
                           </button>
                         )}
-                        <button
-                          onClick={() => setProductToDelete(p)}
-                          title="Quitar / Dar de baja del catálogo"
-                          className="rounded-md border border-rose-500/30 bg-rose-500/10 p-1 text-rose-500 hover:bg-rose-500/20 transition"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
+                        {isAdmin ? (
+                          <button
+                            onClick={() => setProductToDelete(p)}
+                            title="Quitar / Dar de baja del catálogo"
+                            className="rounded-md border border-rose-500/30 bg-rose-500/10 p-1 text-rose-500 hover:bg-rose-500/20 transition"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-500 italic">Solo lectura</span>
+                        )}
                       </div>
                     </td>
                   </tr>
