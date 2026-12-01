@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   ModuleType,
   Branch,
+  StoreSettings,
   Patient,
   Prescription,
   WorkOrder,
@@ -12,6 +13,7 @@ import {
 } from '../types';
 import {
   MODULE_THEMES,
+  INITIAL_STORE_SETTINGS,
   INITIAL_BRANCHES,
   INITIAL_PATIENTS,
   INITIAL_PRODUCTS,
@@ -40,6 +42,11 @@ interface AppContextType {
   isMultiBranch: boolean;
   setIsMultiBranch: (enabled: boolean) => void;
   addBranch: (branchData: Omit<Branch, 'id'>) => Branch;
+  // Store Settings (Optical Store Profile)
+  storeSettings: StoreSettings;
+  updateStoreSettings: (settings: StoreSettings) => void;
+  isStoreSettingsOpen: boolean;
+  setIsStoreSettingsOpen: (open: boolean) => void;
   // Patients & Prescriptions
   patients: Patient[];
   addPatient: (patient: Omit<Patient, 'id' | 'createdAt' | 'totalOrdersCount' | 'prescriptions'>) => Patient;
@@ -144,6 +151,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('visioncloud_branch_id', b.id);
   };
 
+  // Store Settings (Optical Store Profile)
+  const [storeSettings, setStoreSettingsState] = useState<StoreSettings>(() => {
+    const saved = localStorage.getItem('visioncloud_store_settings');
+    if (saved) {
+      try {
+        return { ...INITIAL_STORE_SETTINGS, ...JSON.parse(saved) };
+      } catch {
+        return INITIAL_STORE_SETTINGS;
+      }
+    }
+    return INITIAL_STORE_SETTINGS;
+  });
+
+  const [isStoreSettingsOpen, setIsStoreSettingsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    localStorage.setItem('visioncloud_store_settings', JSON.stringify(storeSettings));
+    document.title = `${storeSettings.name} | VisionCloud Core`;
+  }, [storeSettings]);
+
+  const updateStoreSettings = (updated: StoreSettings) => {
+    setStoreSettingsState(updated);
+    dbService.upsertStoreSettings(updated).catch(console.error);
+
+    // Keep primary branch in sync with store name/address/phone
+    setBranches((prev) => {
+      if (prev.length === 0) return prev;
+      const mainIndex = prev.findIndex((b) => b.isMain);
+      const targetIdx = mainIndex >= 0 ? mainIndex : 0;
+      const updatedMainBranch: Branch = {
+        ...prev[targetIdx],
+        name: updated.name,
+        address: updated.address,
+        city: updated.city,
+        phone: updated.phone,
+      };
+      dbService.upsertBranch(updatedMainBranch).catch(console.error);
+      if (activeBranch.id === updatedMainBranch.id) {
+        setActiveBranchState(updatedMainBranch);
+      }
+      return prev.map((b, i) => (i === targetIdx ? updatedMainBranch : b));
+    });
+
+    addToast({
+      type: 'success',
+      title: 'Datos de la óptica guardados',
+      message: `${updated.name} se actualizó en todo el sistema y en la nube.`,
+    });
+  };
+
   // Cloud sync state
   const [isCloudConnected, setIsCloudConnected] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -165,9 +222,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
+        const dbStoreSettings = await dbService.fetchStoreSettings();
+        if (dbStoreSettings) {
+          setStoreSettingsState((prev) => ({ ...INITIAL_STORE_SETTINGS, ...prev, ...dbStoreSettings }));
+        } else {
+          await dbService.upsertStoreSettings(storeSettings);
+        }
+
         const dbBranches = await dbService.fetchBranches();
         if (dbBranches && dbBranches.length > 0) {
           setBranches(dbBranches);
+          setActiveBranchState((curr) => dbBranches.find((b) => b.id === curr.id) || dbBranches[0]);
         } else if (dbBranches) {
           for (const b of branches) {
             await dbService.upsertBranch(b);
@@ -673,6 +738,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isMultiBranch,
         setIsMultiBranch,
         addBranch,
+        storeSettings,
+        updateStoreSettings,
+        isStoreSettingsOpen,
+        setIsStoreSettingsOpen,
         patients,
         addPatient,
         updatePatient,

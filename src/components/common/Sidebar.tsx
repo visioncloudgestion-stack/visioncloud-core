@@ -11,6 +11,7 @@ import {
   ChevronRight,
   TrendingUp,
   AlertTriangle,
+  Settings,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ModuleType } from '../../types';
@@ -26,6 +27,8 @@ export const Sidebar: React.FC = () => {
     invoices,
     activeBranch,
     isMultiBranch,
+    storeSettings,
+    setIsStoreSettingsOpen,
   } = useApp();
 
   const currentTheme = MODULE_THEMES[activeModule];
@@ -97,11 +100,16 @@ export const Sidebar: React.FC = () => {
     <aside className="flex h-screen w-60 shrink-0 flex-col justify-between border-r border-slate-200 bg-white transition-colors dark:border-slate-800 dark:bg-slate-950">
       {/* Top Branding */}
       <div>
-        <div className="flex h-13 items-center border-b border-slate-200 px-4 dark:border-slate-800/80">
-          <div className="flex items-center gap-2.5">
+        <div className="flex h-13 items-center justify-between border-b border-slate-200 px-3.5 dark:border-slate-800/80">
+          <button
+            type="button"
+            onClick={() => setIsStoreSettingsOpen(true)}
+            title="Configurar nombre y datos de la óptica"
+            className="group flex items-center gap-2.5 text-left min-w-0 flex-1"
+          >
             {/* Custom Modern Logo: Cloud + Lens */}
             <div
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-500 shadow-md"
+              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-500 shadow-md"
               style={{
                 backgroundColor: currentTheme.colorHex,
                 boxShadow: `0 0 12px ${currentTheme.colorHex}55`,
@@ -113,21 +121,18 @@ export const Sidebar: React.FC = () => {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center gap-1 font-bold tracking-tight text-slate-900 dark:text-white">
-                <span className="text-sm font-extrabold tracking-tight">VisionCloud</span>
-                <span
-                  className="rounded px-1 py-0.2 text-[9px] font-black uppercase tracking-wider text-slate-950 transition-colors"
-                  style={{ backgroundColor: currentTheme.colorHex }}
-                >
-                  Core
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 font-bold tracking-tight text-slate-900 dark:text-white">
+                <span className="text-sm font-extrabold tracking-tight truncate">
+                  {storeSettings.name}
                 </span>
+                <Settings className="h-3 w-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
               </div>
-              <div className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
-                Gestión Integral Ópticas
+              <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                VisionCloud Core
               </div>
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Section title */}

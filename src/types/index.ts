@@ -26,6 +26,22 @@ export interface Branch {
   isMain?: boolean;
 }
 
+export interface StoreSettings {
+  name: string;
+  tagline: string;
+  legalName: string;
+  cuit: string;
+  taxCondition: string;
+  iibb: string;
+  activityStartDate: string;
+  address: string;
+  city: string;
+  phone: string;
+  email: string;
+  adminName: string;
+  adminRole: string;
+}
+
 export interface EyeMeasurement {
   sphere: number; // Esfera (-12.00 a +12.00)
   cylinder: number; // Cilindro (-6.00 a +6.00)

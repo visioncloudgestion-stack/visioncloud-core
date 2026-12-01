@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase';
-import { Product, Patient, WorkOrder, Invoice, CashMovement, Branch } from '../types';
+import { Product, Patient, WorkOrder, Invoice, CashMovement, Branch, StoreSettings } from '../types';
+
+const STORE_SETTINGS_ROW_ID = '__store_settings__';
 
 // ==========================================
 // MAPPERS: TypeScript CamelCase <-> SQL SnakeCase
@@ -305,9 +307,37 @@ export const dbService = {
   async fetchBranches(): Promise<Branch[] | null> {
     const { data, error } = await supabase.from('branches').select('*').order('created_at', { ascending: true });
     if (error) return null;
-    return data.map(mapBranchFromDb);
+    return data
+      .filter((row: any) => row.id !== STORE_SETTINGS_ROW_ID)
+      .map(mapBranchFromDb);
   },
   async upsertBranch(branch: Branch) {
     return supabase.from('branches').upsert(mapBranchToDb(branch));
+  },
+
+  // STORE SETTINGS (stored seamlessly in branches config row without requiring extra SQL migration)
+  async fetchStoreSettings(): Promise<Partial<StoreSettings> | null> {
+    const { data, error } = await supabase
+      .from('branches')
+      .select('*')
+      .eq('id', STORE_SETTINGS_ROW_ID)
+      .maybeSingle();
+    if (error || !data || !data.address) return null;
+    try {
+      return JSON.parse(data.address) as Partial<StoreSettings>;
+    } catch {
+      return null;
+    }
+  },
+  async upsertStoreSettings(settings: StoreSettings) {
+    return supabase.from('branches').upsert({
+      id: STORE_SETTINGS_ROW_ID,
+      name: settings.name,
+      code: 'CONFIG',
+      address: JSON.stringify(settings),
+      city: settings.city,
+      phone: settings.phone,
+      is_main: false,
+    });
   },
 };

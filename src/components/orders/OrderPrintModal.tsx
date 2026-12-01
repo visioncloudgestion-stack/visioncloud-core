@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Printer, Receipt, FileText, Glasses, Cloud, CheckCircle2, MessageCircle } from 'lucide-react';
 import { WorkOrder } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { useApp } from '../../context/AppContext';
 
 interface OrderPrintModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
   onClose,
   order,
 }) => {
+  const { storeSettings } = useApp();
   const [printFormat, setPrintFormat] = useState<'ticket' | 'a4'>('ticket');
 
   if (!isOpen || !order) return null;
@@ -23,7 +25,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
   };
 
   const whatsappMessage = encodeURIComponent(
-    `¡Hola ${order.patientName.split(' ')[0]}! 👋 Te avisamos desde Óptica VisionCloud (${order.branchName}) que tus anteojos (Orden ${order.id}) ya están listos para retirar 👓✨.\n\nSaldo pendiente a abonar: ${formatCurrency(order.balanceAmount)}.\n\nTe esperamos en nuestra sucursal. ¡Muchas gracias!`
+    `¡Hola ${order.patientName.split(' ')[0]}! 👋 Te avisamos desde Óptica ${storeSettings.name} que tus anteojos (Orden ${order.id}) ya están listos para retirar 👓✨.\n\nSaldo pendiente a abonar: ${formatCurrency(order.balanceAmount)}.\n\nTe esperamos en ${storeSettings.address}. ¡Muchas gracias!`
   );
 
   return (
@@ -103,17 +105,17 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
             >
               {/* Header */}
               <div className="text-center border-b border-dashed border-slate-400 pb-3">
-                <div className="flex items-center justify-center gap-1.5 text-sm font-black tracking-tight">
-                  <span>VISIONCLOUD CORE</span>
+                <div className="flex items-center justify-center gap-1.5 text-sm font-black tracking-tight uppercase">
+                  <span>{storeSettings.name}</span>
                 </div>
                 <div className="text-[10px] font-sans font-bold text-slate-700">
-                  ÓPTICA & LABORATORIO OFTALMOLÓGICO
+                  {storeSettings.tagline}
                 </div>
                 <div className="text-[9px] mt-1 text-slate-600">
-                  {order.branchName}
+                  {storeSettings.address}{storeSettings.city ? ` • ${storeSettings.city}` : ''}
                 </div>
                 <div className="text-[9px] text-slate-600">
-                  CUIT: 30-71589423-1 • IVA Resp. Inscripto
+                  CUIT: {storeSettings.cuit} • {storeSettings.taxCondition}
                 </div>
               </div>
 
@@ -217,7 +219,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <Glasses className="h-6 w-6" />
                   </div>
                   <div>
-                    <h1 className="text-lg font-black tracking-tight">VISIONCLOUD CORE</h1>
+                    <h1 className="text-lg font-black tracking-tight uppercase">{storeSettings.name}</h1>
                     <div className="text-[11px] font-bold text-slate-600">
                       ORDEN TÉCNICA DE LABORATORIO Y TALLER
                     </div>

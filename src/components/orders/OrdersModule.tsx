@@ -75,7 +75,7 @@ export const OrdersModule: React.FC<OrdersModuleProps> = ({
   initialPatient,
   initialRx,
 }) => {
-  const { orders, updateOrderStatus, setActiveModule } = useApp();
+  const { orders, updateOrderStatus, setActiveModule, storeSettings } = useApp();
 
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,7 +101,7 @@ export const OrdersModule: React.FC<OrdersModuleProps> = ({
 
   const handleWhatsAppAlert = (order: WorkOrder) => {
     const text = encodeURIComponent(
-      `¡Hola ${order.patientName.split(' ')[0]}! 👋 Te avisamos desde Óptica VisionCloud (${order.branchName}) que tus anteojos (Orden ${order.id}) ya están listos para retirar en el local 👓✨.\n\nSaldo a abonar al retirar: ${formatCurrency(order.balanceAmount)}.\n\n¡Te esperamos!`
+      `¡Hola ${order.patientName.split(' ')[0]}! 👋 Te avisamos desde Óptica ${storeSettings.name} que tus anteojos (Orden ${order.id}) ya están listos para retirar en el local 👓✨.\n\nSaldo a abonar al retirar: ${formatCurrency(order.balanceAmount)}.\n\n¡Te esperamos!`
     );
     window.open(`https://wa.me/${order.patientPhone.replace(/[^0-9]/g, '')}?text=${text}`, '_blank');
   };

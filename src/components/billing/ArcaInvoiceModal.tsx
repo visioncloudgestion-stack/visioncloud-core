@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Printer, ShieldCheck, Download, CheckCircle, FileCheck } from 'lucide-react';
 import { Invoice } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { useApp } from '../../context/AppContext';
 
 interface ArcaInvoiceModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const ArcaInvoiceModal: React.FC<ArcaInvoiceModalProps> = ({
   onClose,
   invoice,
 }) => {
+  const { storeSettings } = useApp();
   if (!isOpen || !invoice) return null;
 
   const handlePrint = () => {
@@ -80,19 +82,19 @@ export const ArcaInvoiceModal: React.FC<ArcaInvoiceModalProps> = ({
               {/* Emisor Left */}
               <div className="pr-4 border-r border-slate-300">
                 <div className="text-base font-black tracking-tight text-slate-950">
-                  VISIONCLOUD S.R.L.
+                  {storeSettings.legalName || storeSettings.name.toUpperCase()}
                 </div>
                 <div className="text-[10px] text-slate-700 font-semibold mt-0.5">
-                  Óptica, Contactología y Taller de Alta Precisión
+                  {storeSettings.tagline}
                 </div>
                 <div className="text-[10px] text-slate-600 mt-1">
-                  Casa Central: Av. Santa Fe 3420, CABA
+                  Domicilio: {storeSettings.address}{storeSettings.city ? `, ${storeSettings.city}` : ''}
                 </div>
                 <div className="text-[10px] text-slate-600">
-                  Sucursal Emisora: {invoice.branchName}
+                  Local Emisor: {storeSettings.name}
                 </div>
                 <div className="mt-2 text-[10px] font-bold text-slate-800">
-                  Condición frente al IVA: IVA RESPONSABLE INSCRIPTO
+                  Condición frente al IVA: {storeSettings.taxCondition.toUpperCase()}
                 </div>
               </div>
 
@@ -109,13 +111,13 @@ export const ArcaInvoiceModal: React.FC<ArcaInvoiceModalProps> = ({
                   Fecha de Emisión: <strong>{formatDate(invoice.date)} - {invoice.time}</strong>
                 </div>
                 <div className="text-[10px] text-slate-700 mt-2">
-                  CUIT: <strong>30-71589423-1</strong>
+                  CUIT: <strong>{storeSettings.cuit}</strong>
                 </div>
                 <div className="text-[10px] text-slate-700">
-                  Ingresos Brutos: <strong>30715894231</strong>
+                  Ingresos Brutos: <strong>{storeSettings.iibb}</strong>
                 </div>
                 <div className="text-[10px] text-slate-700">
-                  Fecha Inicio de Actividades: <strong>01/03/2018</strong>
+                  Fecha Inicio de Actividades: <strong>{storeSettings.activityStartDate}</strong>
                 </div>
               </div>
             </div>

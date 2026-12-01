@@ -37,7 +37,7 @@ const STORE_THEME_COLORS: StoreThemeColor[] = [
 ];
 
 export const CatalogModule: React.FC = () => {
-  const { products, activeBranch, branches } = useApp();
+  const { products, activeBranch, branches, storeSettings } = useApp();
 
   // Customizer state
   const [storeColor, setStoreColor] = useState<StoreThemeColor>(STORE_THEME_COLORS[0]);
@@ -80,10 +80,11 @@ export const CatalogModule: React.FC = () => {
   });
 
   const getWhatsAppProductLink = (prod: Product) => {
+    const phone = storeSettings.phone || activeBranch.phone;
     const message = encodeURIComponent(
-      `¡Hola VisionCloud! 👓 Vi en el catálogo web el modelo ${prod.brand} ${prod.model} (${prod.color}) por ${formatCurrency(prod.salePrice)} y quisiera consultar disponibilidad para probarlo en la sucursal ${activeBranch.name}. ¡Gracias!`
+      `¡Hola ${storeSettings.name}! 👓 Vi en el catálogo web el modelo ${prod.brand} ${prod.model} (${prod.color}) por ${formatCurrency(prod.salePrice)} y quisiera consultar disponibilidad para probarlo. ¡Gracias!`
     );
-    return `https://wa.me/${activeBranch.phone.replace(/[^0-9]/g, '')}?text=${message}`;
+    return `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${message}`;
   };
 
   // Lens index recommendation calculator
@@ -211,7 +212,7 @@ export const CatalogModule: React.FC = () => {
                 border: `1px solid ${storeColor.hex}40`,
               }}
             >
-              Colección Óptica 2024 / 2025
+              {storeSettings.name} • Colección Óptica
             </span>
 
             <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -248,7 +249,7 @@ export const CatalogModule: React.FC = () => {
             </div>
             <div className="flex items-center justify-center gap-2">
               <Truck className="h-4 w-4 text-indigo-500" />
-              <span>Retiro Inmediato en Sucursales CABA y Córdoba</span>
+              <span>Retiro Inmediato en {storeSettings.name}</span>
             </div>
           </div>
         </div>

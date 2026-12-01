@@ -1,4 +1,4 @@
-import { ModuleTheme, Branch, Patient, WorkOrder, Invoice, Product, CashMovement } from '../types';
+import { ModuleTheme, Branch, StoreSettings, Patient, WorkOrder, Invoice, Product, CashMovement } from '../types';
 
 export const MODULE_THEMES: Record<string, ModuleTheme> = {
   clients: {
@@ -78,14 +78,30 @@ export const MODULE_THEMES: Record<string, ModuleTheme> = {
   },
 };
 
+export const INITIAL_STORE_SETTINGS: StoreSettings = {
+  name: 'Vision 360',
+  tagline: 'Óptica, Contactología y Taller de Alta Precisión',
+  legalName: 'VISION 360',
+  cuit: '30-71589423-1',
+  taxCondition: 'IVA Responsable Inscripto',
+  iibb: '30715894231',
+  activityStartDate: '01/01/2025',
+  address: 'Dirección del local',
+  city: 'Argentina',
+  phone: '+54 9 11 0000-0000',
+  email: 'contacto@vision360.com.ar',
+  adminName: 'Administrador',
+  adminRole: 'Optometría / Admin',
+};
+
 export const INITIAL_BRANCHES: Branch[] = [
   {
     id: 'branch-1',
-    name: 'Óptica Central',
-    code: 'OPT-01',
-    address: 'Av. Santa Fe 3420',
-    city: 'CABA',
-    phone: '+54 11 4825-9920',
+    name: 'Vision 360',
+    code: 'V360-01',
+    address: 'Dirección del local',
+    city: 'Argentina',
+    phone: '+54 9 11 0000-0000',
     isMain: true,
   },
   {
